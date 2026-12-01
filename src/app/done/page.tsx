@@ -6,16 +6,19 @@ import { Header } from "../../../components/Header";
 import { Footer } from "../../../components/Footer";
 import { OrderNavigationBar } from "../../../components/OrderNavigationBar";
 import { loadLastOrder, type Order } from "../lib/order";
+import { isAdminLoggedIn } from "../lib/adminAuth";
 
 const cardClass = "w-full rounded-2xl bg-white shadow-sm";
 
 export default function DonePage() {
   const [order, setOrder] = useState<Order | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [isStaff, setIsStaff] = useState(false);
 
   // sessionStorage only exists in the browser, so read it after mount.
   useEffect(() => {
     setOrder(loadLastOrder());
+    setIsStaff(isAdminLoggedIn());
     setLoaded(true);
   }, []);
 
@@ -110,12 +113,22 @@ export default function DonePage() {
             </>
           )}
 
-          <Link
-            href="/menu"
-            className="self-center rounded-xl bg-[#724816] px-8 py-4 text-xl font-bold text-white transition-colors duration-300 hover:bg-[#A8783E]"
-          >
-            Order again
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {isStaff && (
+              <Link
+                href="/admin/orders"
+                className="rounded-xl border border-[#724816] px-8 py-4 text-xl font-bold text-[#724816] transition-colors duration-300 hover:bg-[#724816] hover:text-white"
+              >
+                Back to orders
+              </Link>
+            )}
+            <Link
+              href="/menu"
+              className="rounded-xl bg-[#724816] px-8 py-4 text-xl font-bold text-white transition-colors duration-300 hover:bg-[#A8783E]"
+            >
+              {isStaff ? "Next walk-in order" : "Order again"}
+            </Link>
+          </div>
         </div>
       </main>
       <Footer />

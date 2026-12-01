@@ -104,7 +104,11 @@ export function useMenu() {
 
 // Shrinks a chosen picture to at most `maxSize` pixels and returns it as a
 // small JPEG data URL, so it fits in localStorage.
-export function fileToDataUrl(file: File, maxSize = 600): Promise<string> {
+export function fileToDataUrl(
+  file: File,
+  maxSize = 600,
+  quality = 0.8,
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Could not read that file."));
@@ -126,7 +130,7 @@ export function fileToDataUrl(file: File, maxSize = 600): Promise<string> {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-        resolve(canvas.toDataURL("image/jpeg", 0.8));
+        resolve(canvas.toDataURL("image/jpeg", quality));
       };
       img.src = reader.result as string;
     };

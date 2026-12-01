@@ -16,7 +16,7 @@ export default function AdminLoginPage() {
 
   // Already logged in? Skip the form.
   useEffect(() => {
-    if (isAdminLoggedIn()) router.replace("/admin/menu");
+    if (isAdminLoggedIn()) router.replace("/admin/orders");
   }, [router]);
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -29,7 +29,7 @@ export default function AdminLoginPage() {
     );
 
     if (ok) {
-      router.push("/admin/menu");
+      router.push("/admin/orders");
     } else {
       setError("Wrong username or password.");
     }

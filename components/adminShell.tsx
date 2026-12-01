@@ -8,8 +8,9 @@ import { Footer } from "./Footer";
 import { adminLogout, isAdminLoggedIn } from "../src/app/lib/adminAuth";
 
 const TABS = [
-  { label: "Edit", href: "/admin/menu" },
-  { label: "Add", href: "/admin/add" },
+  { label: "Orders", href: "/admin/orders" },
+  { label: "Edit menu", href: "/admin/menu" },
+  { label: "Add product", href: "/admin/add" },
   { label: "Sales", href: "/admin/sales" },
 ];
 
@@ -39,7 +40,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         {ready && (
           <>
             {/* Admin tabs, same look as the order navigation bar */}
-            <div className="sticky top-0 z-50 flex items-center justify-between gap-3 border-t border-gray-400 bg-[#724816] px-5 py-3">
+            <div className="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-3 border-t border-gray-400 bg-[#724816] px-5 py-3">
               <div className="flex flex-wrap gap-2">
                 {TABS.map((tab) => (
                   <Link
@@ -55,13 +56,22 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   </Link>
                 ))}
               </div>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="cursor-pointer text-white underline"
-              >
-                Log out
-              </button>
+              <div className="flex items-center gap-4">
+                {/* Staff place walk-in orders through the normal ordering pages */}
+                <Link
+                  href="/menu"
+                  className="rounded-xl bg-white px-4 py-2 font-semibold text-[#724816] transition-colors hover:bg-[#F0DAAE]"
+                >
+                  + New walk-in order
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="cursor-pointer text-white underline"
+                >
+                  Log out
+                </button>
+              </div>
             </div>
 
             <div className="mx-auto w-full max-w-4xl px-5 py-8">{children}</div>

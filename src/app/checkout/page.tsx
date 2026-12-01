@@ -14,8 +14,12 @@ import {
   makeReference,
   peekNextOrderNumber,
   saveLastOrder,
+  type Order,
   type PaymentMethod,
 } from "../lib/order";
+import { addOrder } from "../lib/ordersStore";
+import { fileToDataUrl } from "../lib/menuStore";
+import { isAdminLoggedIn } from "../lib/adminAuth";
 
 const cardClass = "w-full rounded-2xl bg-white shadow-sm";
 const inputClass =
@@ -32,6 +36,9 @@ export default function CheckOutPage() {
   const [payment, setPayment] = useState<PaymentMethod>("gcash");
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [isStaff, setIsStaff] = useState(false);
 
   const router = useRouter();
   const { items, total, clearCart } = useCart();
@@ -40,6 +47,7 @@ export default function CheckOutPage() {
   // It is only marked as used when the customer confirms the order.
   useEffect(() => {
     setOrderNumber(peekNextOrderNumber());
+    setIsStaff(isAdminLoggedIn());
   }, []);
 
   const reference = orderNumber ? makeReference(orderNumber) : "";
@@ -54,18 +62,30 @@ export default function CheckOutPage() {
     }
   }
 
-  function handleConfirm(e: React.FormEvent<HTMLFormElement>) {
+  async function handleConfirm(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); // stop the browser's default page reload
-    if (items.length === 0 || !orderNumber) return;
+    if (items.length === 0 || !orderNumber || submitting) return;
+
+    setSubmitting(true);
+    setSubmitError("");
 
     // Read the text fields by their `name` attributes.
     const form = new FormData(e.currentTarget);
 
-    // Use the same number the customer saw (and typed into GCash).
-    commitOrderNumber(orderNumber);
+    // Turn the GCash screenshot (if any) into a small picture we can save.
+    let screenshot: string | undefined;
+    const file = form.get("avatar");
+    if (payment === "gcash" && file instanceof File && file.size > 0) {
+      try {
+        screenshot = await fileToDataUrl(file, 900, 0.7);
+      } catch {
+        setSubmitError("Could not read the screenshot. Try another picture.");
+        setSubmitting(false);
+        return;
+      }
+    }
 
-    // Save the order BEFORE clearing the cart, so the done page can show it.
-    saveLastOrder({
+    const order: Order = {
       number: orderNumber,
       reference,
       customerName: String(form.get("customerName") ?? "").trim(),
@@ -74,7 +94,22 @@ export default function CheckOutPage() {
       items,
       total,
       placedAt: new Date().toISOString(),
-    });
+    };
+
+    // Put the order in the staff queue.
+    if (!addOrder(order, screenshot)) {
+      setSubmitError(
+        "Could not send the order. The browser's storage may be full.",
+      );
+      setSubmitting(false);
+      return;
+    }
+
+    // Use the same number the customer saw (and typed into GCash).
+    commitOrderNumber(orderNumber);
+
+    // Save for the done page BEFORE clearing the cart.
+    saveLastOrder(order);
 
     router.push("/done");
     clearCart();
@@ -258,7 +293,9 @@ export default function CheckOutPage() {
                       In the GCash <b>message</b> field, type your reference
                       number: <b className="font-mono">{reference}</b>
                     </li>
-                    <li>Take a screenshot of your payment and upload it below.</li>
+                    <li>
+                      Take a screenshot of your payment and upload it below.
+                    </li>
                   </ol>
                   <Image
                     src="/images/gcash_sample_image.webp"
@@ -276,19 +313,33 @@ export default function CheckOutPage() {
                     id="avatar"
                     name="avatar"
                     accept="image/png, image/jpeg"
-                    required
+                    required={!isStaff}
                     className="text-sm file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[#724816] file:px-4 file:py-2 file:text-white hover:file:bg-[#A8783E]"
                   />
+                  {isStaff && (
+                    <p className="text-sm text-gray-500">
+                      Staff: the screenshot is optional for walk-in orders.
+                    </p>
+                  )}
                 </div>
               </>
             )}
 
+            {submitError && (
+              <p
+                role="alert"
+                className="text-center text-sm font-semibold text-red-600"
+              >
+                {submitError}
+              </p>
+            )}
+
             <button
               type="submit"
-              disabled={items.length === 0 || !orderNumber}
+              disabled={items.length === 0 || !orderNumber || submitting}
               className="cursor-pointer self-center rounded-xl bg-[#724816] px-8 py-4 text-xl font-bold text-white transition-colors duration-300 ease-in-out hover:bg-[#A8783E] disabled:cursor-not-allowed disabled:opacity-40 lg:px-16"
             >
-              Confirm
+              {submitting ? "Placing order..." : "Confirm"}
             </button>
 
             <Link
