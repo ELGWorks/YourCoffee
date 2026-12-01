@@ -2,12 +2,11 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { products } from "../src/app/data/products";
 import { useCart } from "../src/app/context/CartContext";
 import { useAvailability } from "../src/app/lib/availability";
+import { useMenu } from "../src/app/lib/menuStore";
 import type { CategoryStatus } from "../types/category";
-import type { Product } from "../types/product";
-import type { Size } from "../types/cart";
+import type { Product, Size } from "../types/product";
 
 type ProductCardProps = {
   categoryStatus: CategoryStatus;
@@ -19,10 +18,19 @@ const SIZE_OPTIONS: { label: string; value: Size }[] = [
   { label: "L", value: "large" },
 ];
 
+// Sizes a drink offers. Built-in drinks have no list, so they offer all three.
+function sizesFor(product: Product): Size[] {
+  return product.sizes?.length ? product.sizes : ["small", "medium", "large"];
+}
+
 export function ProductCard({ categoryStatus }: ProductCardProps) {
   const { items, addToCart, updateQuantity } = useCart();
   const { isAvailable } = useAvailability();
+  const { products, loaded } = useMenu();
   const [selectedSizes, setSelectedSizes] = useState<Record<number, Size>>({});
+
+  // Wait until the saved menu is read, so deleted items don't flash on screen.
+  if (!loaded) return null;
 
   const filteredProducts = products.filter(
     (product) => product.type === categoryStatus,
@@ -30,7 +38,7 @@ export function ProductCard({ categoryStatus }: ProductCardProps) {
 
   function sizeOf(product: Product): Size | undefined {
     return product.type === "drink"
-      ? (selectedSizes[product.id] ?? "small")
+      ? (selectedSizes[product.id] ?? sizesFor(product)[0])
       : undefined;
   }
 
@@ -62,6 +70,7 @@ export function ProductCard({ categoryStatus }: ProductCardProps) {
         const qty = quantityInCart(product);
         const size = sizeOf(product);
         const available = isAvailable(product.id);
+        const offeredSizes = sizesFor(product);
 
         return (
           <div
@@ -95,7 +104,9 @@ export function ProductCard({ categoryStatus }: ProductCardProps) {
 
                 {product.type === "drink" && (
                   <div className="flex flex-row gap-5 items-center">
-                    {SIZE_OPTIONS.map((option) => (
+                    {SIZE_OPTIONS.filter((option) =>
+                      offeredSizes.includes(option.value),
+                    ).map((option) => (
                       <button
                         key={option.value}
                         type="button"

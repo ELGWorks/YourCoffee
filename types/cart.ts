@@ -1,6 +1,7 @@
-import { Product } from "./product";
+import type { Product, Size } from "./product";
 
-export type Size = "small" | "medium" | "large";
+// Size now lives in product.ts. Re-exported so existing imports keep working.
+export type { Size };
 
 export type CartItemFood = Product & {
   type: "food";

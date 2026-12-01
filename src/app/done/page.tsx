@@ -52,6 +52,11 @@ export default function DonePage() {
                 <p className="text-6xl font-bold text-[#724816]">
                   #{order.number}
                 </p>
+                {order.reference && (
+                  <p className="mt-2 font-mono text-sm text-gray-500">
+                    Reference: {order.reference}
+                  </p>
+                )}
 
                 <p className="mt-5 text-lg text-gray-700">
                   {order.payment === "cash"

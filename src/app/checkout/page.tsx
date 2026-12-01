@@ -2,7 +2,7 @@
 
 import { Header } from "../../../components/Header";
 import { Footer } from "../../../components/Footer";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CategoryStatus } from "../../../types/category";
 import { OrderNavigationBar } from "../../../components/OrderNavigationBar";
 import Image from "next/image";
@@ -10,7 +10,9 @@ import Link from "next/link";
 import { useCart } from "../context/CartContext";
 import { useRouter } from "next/navigation";
 import {
-  nextOrderNumber,
+  commitOrderNumber,
+  makeReference,
+  peekNextOrderNumber,
   saveLastOrder,
   type PaymentMethod,
 } from "../lib/order";
@@ -28,20 +30,44 @@ const PAYMENT_OPTIONS: { value: PaymentMethod; label: string }[] = [
 export default function CheckOutPage() {
   const [categoryStatus, setCategoryStatus] = useState<CategoryStatus>("food");
   const [payment, setPayment] = useState<PaymentMethod>("gcash");
+  const [orderNumber, setOrderNumber] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const router = useRouter();
   const { items, total, clearCart } = useCart();
 
+  // The number comes from browser storage, so it's read after the page loads.
+  // It is only marked as used when the customer confirms the order.
+  useEffect(() => {
+    setOrderNumber(peekNextOrderNumber());
+  }, []);
+
+  const reference = orderNumber ? makeReference(orderNumber) : "";
+
+  async function copyReference() {
+    try {
+      await navigator.clipboard.writeText(reference);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard blocked: the customer can still type it.
+    }
+  }
+
   function handleConfirm(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); // stop the browser's default page reload
-    if (items.length === 0) return;
+    if (items.length === 0 || !orderNumber) return;
 
     // Read the text fields by their `name` attributes.
     const form = new FormData(e.currentTarget);
 
+    // Use the same number the customer saw (and typed into GCash).
+    commitOrderNumber(orderNumber);
+
     // Save the order BEFORE clearing the cart, so the done page can show it.
     saveLastOrder({
-      number: nextOrderNumber(),
+      number: orderNumber,
+      reference,
       customerName: String(form.get("customerName") ?? "").trim(),
       note: String(form.get("note") ?? "").trim(),
       payment,
@@ -122,6 +148,32 @@ export default function CheckOutPage() {
               </table>
             </div>
 
+            {/* Reference number */}
+            <div
+              className={`${cardClass} flex flex-col items-center gap-2 p-6 text-center`}
+            >
+              <p className="text-sm font-semibold uppercase tracking-wide text-gray-500">
+                Your reference number
+              </p>
+              <p className="font-mono text-3xl font-bold text-[#724816]">
+                {reference || "..."}
+              </p>
+              <button
+                type="button"
+                onClick={copyReference}
+                disabled={!reference}
+                className="cursor-pointer rounded-lg border border-[#724816] px-4 py-1.5 text-sm font-semibold text-[#724816] transition hover:bg-[#724816] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {copied ? "Copied!" : "Copy"}
+              </button>
+              {orderNumber && (
+                <p className="text-sm text-gray-500">
+                  Keep it until you pick up your order. We&apos;ll call number{" "}
+                  <b>#{orderNumber}</b>.
+                </p>
+              )}
+            </div>
+
             {/* Your details */}
             <div className={`${cardClass} flex flex-col gap-5 p-6`}>
               <div>
@@ -197,6 +249,17 @@ export default function CheckOutPage() {
               <>
                 <div className={`${cardClass} flex flex-col gap-3 p-6`}>
                   <p className="text-xl font-bold">Pay via Gcash</p>
+                  <ol className="list-decimal space-y-1 pl-5 text-gray-700">
+                    <li>
+                      Scan the QR code below and pay{" "}
+                      <b>₱{total.toFixed(2)}</b>.
+                    </li>
+                    <li>
+                      In the GCash <b>message</b> field, type your reference
+                      number: <b className="font-mono">{reference}</b>
+                    </li>
+                    <li>Take a screenshot of your payment and upload it below.</li>
+                  </ol>
                   <Image
                     src="/images/gcash_sample_image.webp"
                     alt="Gcash Preview Image"
@@ -222,7 +285,7 @@ export default function CheckOutPage() {
 
             <button
               type="submit"
-              disabled={items.length === 0}
+              disabled={items.length === 0 || !orderNumber}
               className="cursor-pointer self-center rounded-xl bg-[#724816] px-8 py-4 text-xl font-bold text-white transition-colors duration-300 ease-in-out hover:bg-[#A8783E] disabled:cursor-not-allowed disabled:opacity-40 lg:px-16"
             >
               Confirm

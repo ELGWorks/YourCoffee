@@ -8,7 +8,8 @@ import { Footer } from "./Footer";
 import { adminLogout, isAdminLoggedIn } from "../src/app/lib/adminAuth";
 
 const TABS = [
-  { label: "Edit menu", href: "/admin/menu" },
+  { label: "Edit", href: "/admin/menu" },
+  { label: "Add", href: "/admin/add" },
   { label: "Sales", href: "/admin/sales" },
 ];
 
@@ -39,7 +40,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <>
             {/* Admin tabs, same look as the order navigation bar */}
             <div className="sticky top-0 z-50 flex items-center justify-between gap-3 border-t border-gray-400 bg-[#724816] px-5 py-3">
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-2">
                 {TABS.map((tab) => (
                   <Link
                     key={tab.href}
