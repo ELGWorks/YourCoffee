@@ -1,43 +1,33 @@
 "use client";
 
 import { useRef, useEffect } from "react";
-import { CartItem } from "../types/cart";
+import { useCart } from "../src/app/context/CartContext";
+import Link from "next/link";
 
-type SummaryBarProps = {
-  cart: CartItem[];
-};
-
-export function SummaryBar({ cart }: SummaryBarProps) {
+export function SummaryBar() {
+  const { items, total, count, removeFromCart } = useCart();
   const cartItemListDiv = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (cartItemListDiv.current) {
       cartItemListDiv.current.scrollTop = cartItemListDiv.current.scrollHeight;
     }
-  }, [cart])
-
-  const totalPrice = cart.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0,
-  );
-
-  const cartQuantity = cart.reduce(
-    (cartItemQuantities, item) => cartItemQuantities + item.quantity,
-    0,
-  );
+  }, [items]);
+  // delete the old totalPrice and cartQuantity reduce blocks
 
   return (
     <>
       <div className="sticky bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-300">
         <div ref={cartItemListDiv} className="max-h-[180px] overflow-y-auto">
-          {cart.map((cartItem) => (
+          {items.map((cartItem) => (
             <div
-              key={cartItem.id}
+              key={`${cartItem.id}-${cartItem.type === "drink" ? cartItem.size : "food"}`}
               className="flex justify-between ml-5 mr-5 border-t border-gray-300 h-15 shrink-0"
             >
               <div className="flex-col-reverse">
                 <p className="text-lg">
                   {cartItem.quantity}x {cartItem.name}
+                  {cartItem.type === "drink" && ` (${cartItem.size})`}
                 </p>
                 <p className="text-lg">
                   ₱{cartItem.quantity * cartItem.price}.00
@@ -47,6 +37,12 @@ export function SummaryBar({ cart }: SummaryBarProps) {
                 {" "}
                 <button
                   type="button"
+                  onClick={() =>
+                    removeFromCart(
+                      cartItem.id,
+                      cartItem.type === "drink" ? cartItem.size : undefined,
+                    )
+                  }
                   aria-label="Remove item"
                   className="text-red-500 border border-red-300 p-1 rounded-xl transition-colors duration-300 hover:bg-red-500 hover:text-white hover:border-red-500 cursor-pointer"
                 >
@@ -96,15 +92,18 @@ export function SummaryBar({ cart }: SummaryBarProps) {
         <div className="flex items-center justify-between border-t border-gray-300">
           <div className="ml-5">
             <p className="text-xl">
-              <b>{cartQuantity} items</b>
+              <b>{count} items</b>
             </p>
             <p className="text-xl">
-              <b>Total: ₱{totalPrice}.00</b>
+              <b>Total: ₱{total}.00</b>
             </p>
           </div>
-          <button className="bg-[#724816] p-2 mr-5 rounded-xl text-white text-xl lg:px-16 hover:bg-[#A8783E] transition-colors duration-300 ease-in-out cursor-pointer">
+          <Link
+            href="/checkout"
+            className="bg-[#724816] p-2 mr-5 rounded-xl text-white text-xl lg:px-16 hover:bg-[#A8783E] transition-colors duration-300 ease-in-out cursor-pointer"
+          >
             Continue
-          </button>
+          </Link>
         </div>
       </div>
     </>

@@ -1,36 +1,75 @@
-import { CartItem } from ".././../../types/cart";
+import { CartItem, Size } from "../../../types/cart";
 
 export class Cart {
   private items: CartItem[] = [];
 
+  // Deep-ish copy: new array AND new objects, so outside code can't edit the cart.
   get cartItems(): CartItem[] {
-    return [...this.items];
+    return this.items.map((item) => ({ ...item }));
+  }
+
+  // Food matches by id. Drinks match by id + size.
+  private isSame(item: CartItem, id: number, size?: Size): boolean {
+    return item.id === id && (item.type === "food" || item.size === size);
+  }
+
+  private findEntry(id: number, size?: Size): CartItem | undefined {
+    return this.items.find((item) => this.isSame(item, id, size));
+  }
+
+  private assertQuantity(quantity: number, min: number): void {
+    if (!Number.isInteger(quantity) || quantity < min) {
+      throw new Error(
+        min === 0
+          ? "Quantity must be zero or a positive whole number."
+          : "Quantity must be a positive whole number.",
+      );
+    }
   }
 
   addToCart(product: CartItem): void {
-    if (product.quantity <= 0 || !Number.isInteger(product.quantity)) {
-      throw new Error("Quantity must be a positive whole number.");
+    this.assertQuantity(product.quantity, 1);
+
+    const size = product.type === "drink" ? product.size : undefined;
+    const exist = this.findEntry(product.id, size);
+
+    if (exist) {
+      exist.quantity += product.quantity;
+    } else {
+      this.items.push({ ...product });
+    }
+  }
+
+  removeFromCart(id: number, size?: Size): void {
+    this.items = this.items.filter((item) => !this.isSame(item, id, size));
+  }
+
+  updateQuantity(id: number, size: Size | undefined, quantity: number): void {
+    this.assertQuantity(quantity, 0);
+
+    if (quantity === 0) {
+      this.removeFromCart(id, size);
+      return;
     }
 
-    if (product.type === "food") {
-      const exist = this.items.find((item) => item.id === product.id);
+    const exist = this.findEntry(id, size);
+    if (exist) exist.quantity = quantity;
+  }
 
-      if (exist) {
-        exist.quantity += product.quantity;
-      } else {
-        this.items.push({ ...product });
-      }
+  clearCart(): void {
+    this.items = [];
+  }
 
-    } else if (product.type === "drink") {
-      
-      const exist = this.items.find((item) => item.id === product.id && item.type === "drink" && item.size === product.size);
+  getTotal(): number {
+    return this.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  }
 
-      if (exist ) {
-        exist.quantity += product.quantity;
-      } else {
-        this.items.push({ ...product });
-      }
-      
-    }
+  getCount(): number {
+    return this.items.reduce((sum, item) => sum + item.quantity, 0);
+  }
+
+  // Used to restore a saved cart.
+  load(items: CartItem[]): void {
+    this.items = items.map((item) => ({ ...item }));
   }
 }

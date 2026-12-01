@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { CartProvider } from "./context/CartContext";
 
 // 1. Initialize Montserrat for the whole website
 const montserrat = localFont({
@@ -29,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps) {
       lang="en"
       className={`${montserrat.variable} ${PlaywriteITTrad.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#F0DAAE]">{children}</body>
+      <body className="min-h-full flex flex-col bg-[#F0DAAE]"><CartProvider>{children}</CartProvider></body>
     </html>
   );
 }

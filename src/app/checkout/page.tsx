@@ -7,9 +7,52 @@ import { CategoryStatus } from "../../../types/category";
 import { OrderNavigationBar } from "../../../components/OrderNavigationBar";
 import Image from "next/image";
 import Link from "next/link";
+import { useCart } from "../context/CartContext";
+import { useRouter } from "next/navigation";
+import {
+  nextOrderNumber,
+  saveLastOrder,
+  type PaymentMethod,
+} from "../lib/order";
+
+const cardClass = "w-full rounded-2xl bg-white shadow-sm";
+const inputClass =
+  "w-full rounded-lg border border-gray-300 bg-gray-50 px-4 py-2.5 placeholder:text-gray-400 transition focus:border-[#724816] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#724816]/30";
+const labelClass = "text-sm font-semibold text-gray-700 cursor-pointer";
+
+const PAYMENT_OPTIONS: { value: PaymentMethod; label: string }[] = [
+  { value: "gcash", label: "GCash" },
+  { value: "cash", label: "Cash at counter" },
+];
 
 export default function CheckOutPage() {
   const [categoryStatus, setCategoryStatus] = useState<CategoryStatus>("food");
+  const [payment, setPayment] = useState<PaymentMethod>("gcash");
+
+  const router = useRouter();
+  const { items, total, clearCart } = useCart();
+
+  function handleConfirm(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault(); // stop the browser's default page reload
+    if (items.length === 0) return;
+
+    // Read the text fields by their `name` attributes.
+    const form = new FormData(e.currentTarget);
+
+    // Save the order BEFORE clearing the cart, so the done page can show it.
+    saveLastOrder({
+      number: nextOrderNumber(),
+      customerName: String(form.get("customerName") ?? "").trim(),
+      note: String(form.get("note") ?? "").trim(),
+      payment,
+      items,
+      total,
+      placedAt: new Date().toISOString(),
+    });
+
+    router.push("/done");
+    clearCart();
+  }
 
   return (
     <>
@@ -22,16 +65,20 @@ export default function CheckOutPage() {
             setCategoryStatus={setCategoryStatus}
           />
 
-          {/* Main content */}
-          <div className="flex flex-col gap-10 items-center mt-10">
-            <div className="ml-10 mr-10 rounded-xl bg-white">
-              <table className="text-xl text-left">
+          {/* One column, one width: every card below fills it */}
+          <form
+            onSubmit={handleConfirm}
+            className="mx-auto mt-10 mb-10 flex w-full max-w-xl flex-col gap-6 px-5"
+          >
+            {/* Order summary */}
+            <div className={`${cardClass} overflow-x-auto`}>
+              <table className="w-full text-left text-xl">
                 <thead>
                   <tr>
                     <th scope="col" className="px-5 py-5">
                       Item
                     </th>
-                    <th scope="col" className="px-5 py-5">
+                    <th scope="col" className="px-5 py-5 text-center">
                       Quantity
                     </th>
                     <th scope="col" className="px-5 py-5">
@@ -41,97 +88,150 @@ export default function CheckOutPage() {
                 </thead>
 
                 <tbody>
-                  <tr>
-                    <td className="px-5 py-5">
-                      Vanilla Bean Sweet Cream Cold-Brew
-                    </td>
-                    <td className="px-5 py-5 text-center">2x</td>
-                    <td className="px-5 py-5">300.00</td>
-                  </tr>
+                  {items.map((item) => (
+                    <tr
+                      key={`${item.id}-${item.type === "drink" ? item.size : "food"}`}
+                    >
+                      <td className="px-5 py-5">
+                        {item.name}
+                        {item.type === "drink" && ` (${item.size})`}
+                      </td>
+                      <td className="px-5 py-5 text-center">
+                        {item.quantity}x
+                      </td>
+                      <td className="px-5 py-5">
+                        {(item.price * item.quantity).toFixed(2)}
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
 
                 <tfoot>
                   <tr>
                     <td
                       colSpan={2}
-                      scope="col"
-                      className="px-5 py-5 border-t border-t-black"
+                      className="border-t border-t-black px-5 py-5 font-bold"
                     >
                       Total Amount:
                     </td>
-                    <td className="px-5 py-5 border-t border-t-black">
-                      300.00
+                    <td className="border-t border-t-black px-5 py-5 font-bold">
+                      {total.toFixed(2)}
                     </td>
                   </tr>
                 </tfoot>
               </table>
             </div>
 
-            <div className="flex flex-col gap-2 rounded-xl bg-white p-5 w-85 sm:w-162">
-              <p className="text-xl font-bold">Your details</p>
-              <label htmlFor="customer-name" className="cursor-pointer">
-                Full name
-              </label>
-              <input
-                id="customer-name"
-                type="text"
-                placeholder="e.g. John Doe"
-                required
-                className="w-full border border-black rounded-md px-5 py-1"
-              ></input>
+            {/* Your details */}
+            <div className={`${cardClass} flex flex-col gap-5 p-6`}>
+              <div>
+                <p className="text-xl font-bold text-[#3b2a10]">Your details</p>
+                <p className="text-sm text-gray-500">
+                  We&apos;ll call your order number when it&apos;s ready.
+                </p>
+              </div>
 
-              <label htmlFor="customer-number" className="cursor-pointer">
-                Mobile number
-              </label>
-              <input
-                id="customer-number"
-                type="tel"
-                pattern="09[0-9]{9}" // Validates exactly 11 digits starting with "09"
-                maxLength={11}
-                placeholder="09XXXXXXXXX"
-                className="w-full border border-black rounded-md px-5 py-1"
-              ></input>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="customer-name" className={labelClass}>
+                  Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  id="customer-name"
+                  name="customerName"
+                  type="text"
+                  placeholder="e.g. John"
+                  required
+                  className={inputClass}
+                />
+              </div>
 
-              <label htmlFor="customer-note" className="cursor-pointer">
-                Note
-              </label>
-              <input
-                id="customer-note"
-                type="text"
-                placeholder="e.g. Less sugar, extra spoon"
-                className="w-full border border-black rounded-md px-5 py-1"
-              ></input>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="customer-note" className={labelClass}>
+                  Note{" "}
+                  <span className="font-normal text-gray-400">(optional)</span>
+                </label>
+                <input
+                  id="customer-note"
+                  name="note"
+                  type="text"
+                  placeholder="e.g. Less sugar, extra spoon"
+                  className={inputClass}
+                />
+              </div>
             </div>
 
-            <div className="flex flex-col gap-2 rounded-xl bg-white p-5 sm:w-fit ml-5 mr-5">
-              <p className="text-xl font-bold">Pay via Gcash</p>
-              <Image
-                src="/images/gcash_sample_image.webp"
-                alt="Gcash Preview Image"
-                height={700}
-                width={700}
-                className="w-100 h-100 rounded-xl"
-              />
+            {/* Payment method */}
+            <div className={`${cardClass} flex flex-col gap-3 p-6`}>
+              <p className="text-xl font-bold">Payment method</p>
+              <div className="grid grid-cols-2 gap-3">
+                {PAYMENT_OPTIONS.map((option) => (
+                  <label
+                    key={option.value}
+                    className={`flex cursor-pointer items-center justify-center rounded-lg border px-4 py-3 font-semibold transition ${
+                      payment === option.value
+                        ? "border-[#724816] bg-[#724816] text-white"
+                        : "border-gray-300 bg-gray-50 text-gray-700 hover:border-[#724816]"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="payment"
+                      value={option.value}
+                      checked={payment === option.value}
+                      onChange={() => setPayment(option.value)}
+                      className="sr-only"
+                    />
+                    {option.label}
+                  </label>
+                ))}
+              </div>
+              {payment === "cash" && (
+                <p className="text-sm text-gray-500">
+                  You&apos;ll pay at the counter after you confirm.
+                </p>
+              )}
             </div>
 
-            <div className="flex flex-col gap-2 rounded-xl bg-white p-5 sm:w-fit ml-5 mr-5">
-              <p className="text-xl font-bold">Upload screenshot here</p>
-              <input
-                type="file"
-                id="avatar"
-                name="avatar"
-                accept="image/png, image/jpeg"
-              />
-            </div>
+            {/* GCash steps: only shown when paying by GCash */}
+            {payment === "gcash" && (
+              <>
+                <div className={`${cardClass} flex flex-col gap-3 p-6`}>
+                  <p className="text-xl font-bold">Pay via Gcash</p>
+                  <Image
+                    src="/images/gcash_sample_image.webp"
+                    alt="Gcash Preview Image"
+                    height={700}
+                    width={700}
+                    className="h-auto w-full rounded-xl"
+                  />
+                </div>
+
+                <div className={`${cardClass} flex flex-col gap-3 p-6`}>
+                  <p className="text-xl font-bold">Upload screenshot here</p>
+                  <input
+                    type="file"
+                    id="avatar"
+                    name="avatar"
+                    accept="image/png, image/jpeg"
+                    required
+                    className="text-sm file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[#724816] file:px-4 file:py-2 file:text-white hover:file:bg-[#A8783E]"
+                  />
+                </div>
+              </>
+            )}
 
             <button
               type="submit"
-              className="bg-[#724816] px-8 py-4 rounded-xl text-white font-bold text-xl lg:px-16 hover:bg-[#A8783E] transition-colors duration-300 ease-in-out cursor-pointer"
+              disabled={items.length === 0}
+              className="cursor-pointer self-center rounded-xl bg-[#724816] px-8 py-4 text-xl font-bold text-white transition-colors duration-300 ease-in-out hover:bg-[#A8783E] disabled:cursor-not-allowed disabled:opacity-40 lg:px-16"
             >
               Confirm
             </button>
 
-            <Link href="/menu" className="mb-10 flex items-center gap-2">
+            <Link
+              href="/menu"
+              className="flex items-center justify-center gap-2"
+            >
               <Image
                 src="/icons/arrow-left.svg"
                 alt="Back Icon Preview"
@@ -140,7 +240,7 @@ export default function CheckOutPage() {
               />
               Edit items
             </Link>
-          </div>
+          </form>
         </main>
         <Footer />
       </div>

@@ -17,18 +17,6 @@ export function Header() {
             />
           </Link>
         </div>
-        <nav>
-          {/* Mobile view burger menu */}
-          <button aria-label="Open navigation menu" className="cursor-pointer md:hidden">
-            <Image
-              src="/icons/menu.svg"
-              alt=""
-              width={35}
-              height={35}
-              className="brightness-0 invert"
-            />
-          </button>
-        </nav>
       </header>
     </>
   );
