@@ -38,7 +38,7 @@ export default function AdminLoginPage() {
   return (
     <div className="flex min-h-dvh flex-col">
       <Header />
-      <main className="flex flex-1 items-start justify-center px-5 py-10">
+      <main className="flex flex-1 flex-col items-center gap-5 px-5 py-10 md:flex-row md:items-start md:justify-center">
         <form
           onSubmit={handleSubmit}
           className="flex w-full max-w-sm flex-col gap-5 rounded-2xl bg-white p-6 shadow-sm"
@@ -89,6 +89,23 @@ export default function AdminLoginPage() {
             Log in
           </button>
         </form>
+
+        {/* Demo credentials: delete this box before going live */}
+        <aside className="w-full max-w-sm rounded-2xl border border-amber-300 bg-amber-50 p-5 shadow-sm md:max-w-xs">
+          <p className="mb-3 font-bold text-amber-900">Demo access</p>
+
+          <dl className="mb-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            <dt className="text-amber-800">Username</dt>
+            <dd className="font-mono font-semibold text-amber-950">admin</dd>
+            <dt className="text-amber-800">Password</dt>
+            <dd className="font-mono font-semibold text-amber-950">1234</dd>
+          </dl>
+
+          <p className="text-sm text-amber-900">
+            These credentials are for the demo only. Once the app is in
+            production, they will be replaced with a more secure login.
+          </p>
+        </aside>
       </main>
       <Footer />
     </div>
