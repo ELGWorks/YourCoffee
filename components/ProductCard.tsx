@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { products } from "../src/app/data/products";
 import { useCart } from "../src/app/context/CartContext";
+import { useAvailability } from "../src/app/lib/availability";
 import type { CategoryStatus } from "../types/category";
 import type { Product } from "../types/product";
 import type { Size } from "../types/cart";
@@ -20,6 +21,7 @@ const SIZE_OPTIONS: { label: string; value: Size }[] = [
 
 export function ProductCard({ categoryStatus }: ProductCardProps) {
   const { items, addToCart, updateQuantity } = useCart();
+  const { isAvailable } = useAvailability();
   const [selectedSizes, setSelectedSizes] = useState<Record<number, Size>>({});
 
   const filteredProducts = products.filter(
@@ -59,11 +61,14 @@ export function ProductCard({ categoryStatus }: ProductCardProps) {
       {filteredProducts.map((product) => {
         const qty = quantityInCart(product);
         const size = sizeOf(product);
+        const available = isAvailable(product.id);
 
         return (
           <div
             key={product.id}
-            className="flex gap-5 p-3 rounded-xl h-auto ml-5 mr-5 bg-white"
+            className={`flex gap-5 p-3 rounded-xl h-auto ml-5 mr-5 bg-white ${
+              available ? "" : "opacity-60"
+            }`}
           >
             <div>
               <div className="h-30 w-30 border border-black rounded-xl overflow-hidden">
@@ -72,7 +77,7 @@ export function ProductCard({ categoryStatus }: ProductCardProps) {
                   width={50}
                   height={50}
                   alt={product.name}
-                  className="w-full h-full object-cover"
+                  className={`w-full h-full object-cover ${available ? "" : "grayscale"}`}
                 />
               </div>
             </div>
@@ -82,19 +87,26 @@ export function ProductCard({ categoryStatus }: ProductCardProps) {
                 <p>{product.name}</p>
                 <p>₱{product.price}.00</p>
 
+                {!available && (
+                  <p className="text-sm font-semibold text-red-600">
+                    Not available
+                  </p>
+                )}
+
                 {product.type === "drink" && (
                   <div className="flex flex-row gap-5 items-center">
                     {SIZE_OPTIONS.map((option) => (
                       <button
                         key={option.value}
                         type="button"
+                        disabled={!available}
                         onClick={() =>
                           setSelectedSizes((prev) => ({
                             ...prev,
                             [product.id]: option.value,
                           }))
                         }
-                        className={`flex justify-center items-center rounded-full w-6 h-6 cursor-pointer hover:bg-[#724816] hover:text-white ${
+                        className={`flex justify-center items-center rounded-full w-6 h-6 cursor-pointer hover:bg-[#724816] hover:text-white disabled:cursor-not-allowed disabled:hover:bg-gray-300 disabled:hover:text-black ${
                           size === option.value
                             ? "bg-[#724816] text-white"
                             : "bg-gray-300 text-black"
@@ -119,8 +131,9 @@ export function ProductCard({ categoryStatus }: ProductCardProps) {
                 <span>{qty}</span>
                 <button
                   type="button"
+                  disabled={!available}
                   onClick={() => handleAdd(product)}
-                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-gray-400 bg-white text-black transition-colors duration-150 hover:bg-gray-100 active:bg-gray-300"
+                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-gray-400 bg-white text-black transition-colors duration-150 hover:bg-gray-100 active:bg-gray-300 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   +
                 </button>
