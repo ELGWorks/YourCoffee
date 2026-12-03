@@ -132,56 +132,58 @@ export default function CheckOutPage() {
             className="mx-auto mt-10 mb-10 flex w-full max-w-xl flex-col gap-6 px-5"
           >
             {/* Order summary */}
-            <div className={`${cardClass} overflow-x-auto`}>
-              <table className="w-full text-left text-xl">
-                <thead>
-                  <tr>
-                    <th scope="col" className="px-5 py-5">
-                      Item
-                    </th>
-                    <th scope="col" className="px-5 py-5 text-center">
-                      Quantity
-                    </th>
-                    <th scope="col" className="px-5 py-5">
-                      Price
-                    </th>
-                  </tr>
-                </thead>
+            
+<div className={cardClass}>
+  <table className="w-full table-fixed text-left text-base sm:text-xl">
+    <thead>
+      <tr>
+        <th scope="col" className="w-[55%] px-3 py-5 sm:px-5">
+          Item
+        </th>
+        <th scope="col" className="w-[20%] px-2 py-5 text-center sm:px-5">
+          Quantity
+        </th>
+        <th scope="col" className="w-[25%] px-3 py-5 sm:px-5">
+          Price
+        </th>
+      </tr>
+    </thead>
 
-                <tbody>
-                  {items.map((item) => (
-                    <tr
-                      key={`${item.id}-${item.type === "drink" ? item.size : "food"}`}
-                    >
-                      <td className="px-5 py-5">
-                        {item.name}
-                        {item.type === "drink" && ` (${item.size})`}
-                      </td>
-                      <td className="px-5 py-5 text-center">
-                        {item.quantity}x
-                      </td>
-                      <td className="px-5 py-5">
-                        {(item.price * item.quantity).toFixed(2)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
+    <tbody>
+      {items.map((item) => (
+        <tr
+          key={`${item.id}-${item.type === "drink" ? item.size : "food"}`}
+        >
+          <td className="break-words px-3 py-5 sm:px-5">
+            {item.name}
+            {item.type === "drink" && ` (${item.size})`}
+          </td>
+          <td className="px-2 py-5 text-center sm:px-5">
+            {item.quantity}x
+          </td>
+          <td className="break-words px-3 py-5 sm:px-5">
+            {(item.price * item.quantity).toFixed(2)}
+          </td>
+        </tr>
+      ))}
+    </tbody>
 
-                <tfoot>
-                  <tr>
-                    <td
-                      colSpan={2}
-                      className="border-t border-t-black px-5 py-5 font-bold"
-                    >
-                      Total Amount:
-                    </td>
-                    <td className="border-t border-t-black px-5 py-5 font-bold">
-                      {total.toFixed(2)}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
+    <tfoot>
+      <tr>
+        <td
+          colSpan={2}
+          className="border-t border-t-black px-3 py-5 font-bold sm:px-5"
+        >
+          Total Amount:
+        </td>
+        <td className="border-t border-t-black px-3 py-5 font-bold sm:px-5">
+          {total.toFixed(2)}
+        </td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+
 
             {/* Reference number */}
             <div
